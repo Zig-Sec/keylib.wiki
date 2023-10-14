@@ -55,26 +55,39 @@ int my_select_cred(const char* rpId, char** users) {
 
 ---
 
-The authenticator also needs some way to `read`, `write` and `delete` data. The `read` callback takes a `id` string (the unique credential id), a `rp` string (the relying party id/ base url), and a pointer to a `Data` array.
+The authenticator also needs some way to `read`, `write` and `delete` data. The `read` callback takes a `id` string (the unique credential id), a `rp` string (the relying party id/ base url), and a pointer to a string array.
 
 * If `id` is not null:
-    * Create a `Data` array with two elements, where the first element contains the requested data and the second element is a null terminator. Assign the array to out. Then return `SUCCESS`.
+    * Create a string array with two elements, where the first element contains the requested data and the second element is a null terminator. Assign the array to out. Then return `SUCCESS`.
 * If `id` is null and `rp` is not null:
-    * Create a null terminated `Data` array that contains all data associated with the given `rp`. Assign the array to out. Then return `SUCCESS`.
+    * Create a null terminated string array that contains all data associated with the given `rp`. Assign the array to out. Then return `SUCCESS`.
 * Else:
-    * Create a null terminated `Data` array that contains all stored data. Assign the array to out. Then return `SUCCESS`.
+    * Create a null terminated string array that contains all stored data. Assign the array to out. Then return `SUCCESS`.
 
 Return `DoesNotExist` if **no** data could be found.
 
 ```c
 // Read data from permanent storage.
-int my_read(const char* id, const char* rp, Data** out) {
+int my_read(const char* id, const char* rp, char*** out) {
     printf("read");
     return DoesNotExist;
 }
 ```
+> NOTE: It is important that the array itself and all (data) strings are null terminated!
+>
+> The following is an example how the creation of a array with one element could look like:
+>  ```
+> char** x = malloc(sizeof(char*) * 2);
+> x[0] = data; // think of data as a hex encodex, null terminated string
+> x[1] = NULL;
+> *out = x;
+> return Error_SUCCESS;
+> ```
+> All memory assigned to `out` is **owned by the authenticator**, i.e. it's **NOT** you responsibility to free it.
 
 ---
+
+The `write` callback is used to persist the given `data`. It is both used to create new entries and to update existing ones. You can assume that the credential `id` is unique, i.e. if the id already exists update (overwrite) the existing entry, otherwise create a new one. Make sure you associate the data with the given relying party id (`rp`) so you can find it later.
 
 ```c
 // Persist the given data and make sure that it can be found using its id and associated rp (relying party).
@@ -82,7 +95,10 @@ int my_write(const char* id, const char* rp, const char* data) {
     printf("write");
     return -1;
 }
+```
 
+The `delete` callback is quite simple, find and delete the data associated with the given `id`.
+```c
 // Delete the data associated with the given id.
 int my_delete(const char* id, const char* rp) {
     printf("delete\n");
@@ -90,8 +106,6 @@ int my_delete(const char* id, const char* rp) {
 }
 
 ```
-
-The `Data` struct contains a `payload` and a `len` field.
 
 </details>
 
