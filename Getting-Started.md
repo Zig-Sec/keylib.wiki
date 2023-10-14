@@ -2,6 +2,96 @@ Welcome, this guide should help you get started with keylib. If you have any que
 
 Keylib is a library designed to assist you in implementing PassKeys, which are platform authenticators compatible with [FIDO2](https://fidoalliance.org/fido2/). This library handles the task of generating new credentials and assertions when required, and your responsibility is to furnish it with the necessary callbacks. Keylib currently offers two interfaces, one for [Zig](https://ziglang.org/) and another one for C.
 
+## Build system
+
+<details>
+<summary><ins>GCC + Make</ins></summary>
+Coming soon..
+</details>
+
+<details>
+<summary><ins>Zig build system</ins></summary>
+
+> If you don't have Zig available on your system, download it from [here](https://ziglang.org/download/), unpack it, and then add it to your path.
+
+Create a new project, e.g.:
+```
+mkdir my-project
+cd my-project
+zig init-exe
+```
+
+Then setup your project by creating a `build.zig.zon` file (make sure you update the hash):
+
+```zig
+.{                                                                                                                                                                                                          
+    .name = "my-project",
+    .version = "0.1.0",
+    .dependencies = .{
+        .keylib = .{
+            .url = "http://localhost:36603/1",
+            .hash = "1220a237a6e63eb11270b107847072a014704268de85257ccb5c7e40ae1f9fd0944c",
+        },
+    },
+}
+
+> You can get the correct hash by using a wrong hash, and then running `zig build`. The correct hash will be displayed in a error message.
+
+```
+
+
+Update your `build.zig` file:
+
+<details>
+<summary><ins>C</ins></summary>
+Create the file `src/main.c` with a main function.
+
+Then update you `build.zig` file:
+```zig
+const std = @import("std");                                                                                                                                                                                 
+
+pub fn build(b: *std.Build) void {
+    const target = b.standardTargetOptions(.{});
+    const optimize = b.standardOptimizeOption(.{});
+
+    const keylib_dep = b.dependency("keylib", .{
+        .target = target,
+        .optimize = optimize,
+    });
+
+    const exe = b.addExecutable(.{
+        .name = "my-project",
+        .root_source_file = .{ .path = "src/main.c" },
+        .target = target,
+        .optimize = optimize,
+    });
+    exe.linkLibrary(keylib_dep.artifact("keylib"));
+    exe.linkLibrary(keylib_dep.artifact("uhid"));
+    exe.linkLibC();
+    b.installArtifact(exe);
+
+    const run_cmd = b.addRunArtifact(exe);
+    run_cmd.step.dependOn(b.getInstallStep());
+    if (b.args) |args| {
+        run_cmd.addArgs(args);
+    }
+
+    const run_step = b.step("run", "Run the app");
+    run_step.dependOn(&run_cmd.step);
+}
+```
+</details>
+
+<details>
+<summary><ins>Zig</ins></summary>
+Coming soon...
+</details>
+
+Finally run `zig build` to build the project. The binary can be found in `zig-out/bin/my-project`. You can also run you project by executing `zig build run`.
+
+</details>
+
+
 ## 1) Callbacks
 
 The first step when using this library is to implement the required callbacks ([C](https://codeberg.org/r4gus/keylib/src/commit/c43890c4a5b750ae4f69217446efc3205def1cab/bindings/c/include/keylib.h#L24), [Zig](https://codeberg.org/r4gus/keylib/src/branch/master/lib/ctap/auth/Callbacks.zig)). 
