@@ -35,9 +35,9 @@ Then setup your project by creating a `build.zig.zon` file (make sure you update
     },
 }
 
-> You can get the correct hash by using a wrong hash, and then running `zig build`. The correct hash will be displayed in a error message.
-
 ```
+
+> You can get the correct hash by using a wrong hash, and then running `zig build`. The correct hash will be displayed in a error message.
 
 
 Update your `build.zig` file:
@@ -80,6 +80,9 @@ pub fn build(b: *std.Build) void {
     run_step.dependOn(&run_cmd.step);
 }
 ```
+
+> You can include the required header using `#include "keylib/keylib.h"` in your `main.c`.
+
 </details>
 
 <details>
