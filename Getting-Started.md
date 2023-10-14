@@ -109,3 +109,127 @@ int my_delete(const char* id, const char* rp) {
 
 </details>
 
+
+<details>
+<summary><ins>Zig</ins></summary>
+Coming soon...
+</details>
+
+## 2) Instantiation of `Auth`
+
+After we have implemented the required callbacks, the next step is to instantiate the `Auth` struct. This is usually done at the beginning of your `main` function.
+
+<details>
+<summary><ins>C</ins></summary>
+
+```c
+int main() {
+    // Init Start
+
+    Callbacks c = {
+        my_up, my_uv, my_select_cred, my_read, my_write, my_delete
+    };
+
+    void* auth = auth_init(c);
+
+   // Init End
+
+    // Deinit Start
+
+    uhid_close(fd);
+
+    // Deinit End
+
+    return 0;
+}
+```
+
+As you can see, we first create a `Callbacks` struct from all the callbacks we created and pass this to `auth_init`. The `auth_init` function will create a new (default) authenticator, initialize it and then return a `void*` that points to the struct.  You should make sure that the returned pointer is not `NULL` before using it.
+
+</details>
+
+<details>
+<summary><ins>Zig</ins></summary>
+Coming soon...
+</details>
+
+## 3) Setup transport
+
+On its own, the authenticator struct is not very useful. You need some way to interact with a client. Currently the [CTAP2 spec](https://fidoalliance.org/specs/fido-v2.2-rd-20230321/fido-client-to-authenticator-protocol-v2.2-rd-20230321.html#transport-specific-bindings) lists three way: USB, NFC, and Bluetooth. 
+
+This library offers a CTAPHID interface that helps you implement a authenticator that communicates over USB. We also provide a wrapper for `/dev/uhid` on Linux, if you want to create a virtual USB device. While the CTAPHID interface comes with `keylib.h`, you must include `keylib/uhid.h` (and also link the `uhid` library that is part of this project) if you want to use the `uhid` functions.
+
+<details>
+<summary><ins>C</ins></summary>
+The following is meant to illustrate how a platform authenticator implementation on Linux could look like. If you want to support another platform or transport, you have to implement the interface yourself. If you do so, think about contributing back to this project.
+
+```c
+int main() {
+    // Init Start
+    // ...
+
+    void* ctaphid = ctaphid_init();
+    
+    int fd = uhid_open();
+
+    // Init End
+
+    // Deinit Start
+
+    uhid_close(fd);
+
+    ctaphid_deinit(ctaphid);
+    
+    // ...
+    // Deinit End
+
+   return 0;
+}
+
+```
+
+The `ctaphid_init` function returns a pointer to a CTAPHID handler. The handler expects USB packets and gradually builds a request message from them. After it has assembled a message, the handler will pass the message to the authenticator using the `Auth.handle` function. The authenticator acts upon the request and returns a response message. The response from the authenticator is converted by the handler into a `CtapHidMessageIterator`, which is returned to the calling function (main in our case). The iterator will provide you with USB packets ready for transmission.
+
+```c
+int main() {
+    // Init Start
+    // Init End
+    
+    while (1) {
+        char buffer[64];                         
+        
+        int packet_length = uhid_read_packet(fd, &buffer[0]); // read a packet (if available)
+        if (packet_length) {
+            // The handler will either return NULL or a pointer to
+            // a ctaphid packet iterator.                   
+            void* iter = ctaphid_handle(ctaphid, &buffer[0], packet_length, auth);
+    
+            // Every call to next will return a 64 byte packet ready
+            // to be sent to the host.                   
+            if (iter) {
+                char out[64];     
+    
+                while(ctaphid_iterator_next(iter, &out[0])) {
+                    uhid_write_packet(fd, &out[0], 64);
+                }
+    
+                // Don't forget to free the iterator           
+                ctaphid_iterator_deinit(iter);
+            }
+        }                             
+    }
+
+    // Deinit Start
+    // Deinit End
+
+   return 0;
+}
+
+```
+
+</details>
+
+<details>
+<summary><ins>Zig</ins></summary>
+Coming soon...
+</details>
