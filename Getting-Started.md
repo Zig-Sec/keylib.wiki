@@ -233,3 +233,9 @@ int main() {
 <summary><ins>Zig</ins></summary>
 Coming soon...
 </details>
+
+## Conclusion
+
+As you can see it's quite easy to implement a working authenticator using this project. The difficulty lies in choosing the right surrounding infrastructure (e.g. a database for storing credentials, a user interface, ...). __You should also keep in mind that credentials should not be stored in plain text__.
+
+If you have any questions or encounter problems feel free to [open a issue](https://codeberg.org/r4gus/keylib/issues).
