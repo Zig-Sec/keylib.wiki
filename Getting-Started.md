@@ -29,8 +29,8 @@ Then setup your project by creating a `build.zig.zon` file (make sure you update
     .version = "0.1.0",
     .dependencies = .{
         .keylib = .{
-            .url = "http://localhost:36603/1",
-            .hash = "1220a237a6e63eb11270b107847072a014704268de85257ccb5c7e40ae1f9fd0944c",
+            .url = "https://codeberg.org/r4gus/keylib/archive/master.tar.gz",
+            .hash = "1220696b391343ed11d1c2972779ceca6759f815031df2fca4a84a6dd90de050e0b1",
         },
     },
 }
@@ -102,15 +102,15 @@ The first step when using this library is to implement the required callbacks ([
 <details>
 <summary><ins>C</ins></summary>
 
-The first thing we must do is include the [`keylib.h`](https://codeberg.org/r4gus/keylib/src/commit/c43890c4a5b750ae4f69217446efc3205def1cab/bindings/c/include/keylib.h#L24), header file into our code. This file includes enum definitions, the callback signatures, the definition of the `Data`struct which we will need when implementing the `read` callback, and functions for interacting with the library.
+The first thing we must do is include the [`keylib.h`](https://codeberg.org/r4gus/keylib/src/commit/c43890c4a5b750ae4f69217446efc3205def1cab/bindings/c/include/keylib.h#L24), header file into our code. This file includes enum definitions, the callback signatures,  and functions for interacting with the library.
 
 ```c
-#include "keylib/keylib.h" // Data, Denied, DoesNotExist
+#include "keylib/keylib.h" // Error_Denied, Error_DoesNotExist, ...
 ```
 
 ---
 
-Next we implement the `uv` (user verification) and `up` (user presence) callbacks. The `uv` callback is used to authenticate a user, e.g. by asking for a password. What authentication method you want to use for your application is up to you. The `up` callback is used to verify the (physical) presence of a user. You can for example do this by displaying a button the user can click on. Both functions return `Accepted` on success, `Denied` if rejected (e.g. user entered wrong password or clicked cancel), and `Timeout` if a timeout has occurred.
+Next we implement the `uv` (user verification) and `up` (user presence) callbacks. The `uv` callback is used to authenticate a user, e.g. by asking for a password. What authentication method you want to use for your application is up to you. The `up` callback is used to verify the (physical) presence of a user. You can for example do this by displaying a button the user can click on. Both functions return `UpResult_Accepted` on success, `UpResult_Denied` if rejected (e.g. user entered wrong password or clicked cancel), and `UpResult_Timeout` if a timeout has occurred.
 
 ```c
 // Make a user presence check, e.g. display a button and ask the user if she wants to confirm the action.
@@ -120,7 +120,7 @@ Next we implement the `uv` (user verification) and `up` (user presence) callback
 // This function should return Accepted, Denied, or Timeout
 int my_up(const char* info, const char* user, const char* rp) {
     printf("up\n");
-    return Denied;
+    return UpResult_Denied;
 }
 
 // This callback should implement some form of user verification, e.g. when called, ask a user for a password.
@@ -128,7 +128,7 @@ int my_up(const char* info, const char* user, const char* rp) {
 // This function should return Accepted, Denied, or Timeout
 int my_uv() {
     printf("uv\n");                                                                                  
-    return Denied;
+    return UpResult_Denied;
 }
 ```
 
