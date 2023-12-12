@@ -10,5 +10,6 @@ This is a list of browsers that work when using `uhid` with this library on linu
 |:--------------:|:----------:|
 |  Chrome   |        ✅       |
 | Brave        |         ✅       |
-| Chromium |       ❌       |
-| Firefox       |        ❌      |
+| Opera        |         ✅       |
+| Chromium |       ✅       |
+| Firefox       |        🚧      |
